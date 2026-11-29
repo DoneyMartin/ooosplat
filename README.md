@@ -502,3 +502,34 @@ Apache-2.0 不授予 “OOOSplat” 名称、Logo、图标或其他视觉标识�
 ### 生成模型
 
 `final.ply` 等生成结果不会仅因使用 OOOSplat 而自动适用 Apache、GPL、LGPL 或其他随附软件许可证。该说明不判断模型著作权归属，也不授予输入素材或第三方内容的权利；完整边界见 [Generated Outputs](GENERATED_OUTPUTS.md)。
+
+
+## Search
+
+### Option 1: Postgres Full-Text (built-in, no infra)
+```sql
+CREATE INDEX idx_items_search ON items USING gin(to_tsvector('english', name || ' ' || description));
+
+SELECT * FROM items
+WHERE to_tsvector('english', name || ' ' || description) @@ plainto_tsquery('english', 'red shoes');
+```
+
+### Option 2: Elasticsearch (more features)
+- Fuzzy search, suggest, aggregations
+- Sync via Debezium CDC from Postgres WAL
+
+### Option 3: Meilisearch (simplest)
+```yaml
+repo:
+  search:
+    provider: meilisearch
+    url: http://localhost:7700
+    api-key: ${MEILI_KEY}
+```
+
+### Recommendation
+| Need | Choice |
+|------|--------|
+| < 1M documents | Postgres FTS |
+| 1-100M, features needed | Elasticsearch |
+| Simple + fast setup | Meilisearch |
